@@ -1,4 +1,6 @@
-# nemochonk.nix
+# nemochonk-nix
+
+<p align="center"><img src="assets/nemochonk.jpg" alt="NemoChonk" width="480"></p>
 
 Nix flake for serving Mistral 5 NemoChonk (Nano 95B-A7B, Flash 422B-A24B) with vLLM.
 
