@@ -28,6 +28,8 @@
         ];
       };
 
+      nixosModules.default = import ./nixos-module.nix { inherit self; };
+
       legacyPackages = forAllSystems (
         system:
         import nixpkgs {
