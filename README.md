@@ -1,4 +1,4 @@
-# nemochonk-nix
+# nemochonk.nix
 
 <p align="center"><img src="assets/nemochonk.jpg" alt="NemoChonk" width="480"></p>
 
