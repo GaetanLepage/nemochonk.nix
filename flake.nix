@@ -1,7 +1,9 @@
 {
   description = "vLLM for Mistral 5 NemoChonk (Nano / Flash), built with Nix";
 
-  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+  };
 
   outputs =
     { self, nixpkgs }:
@@ -22,7 +24,7 @@
     {
       overlays.default = final: prev: {
         pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
-          (import ./python-packages.nix { pkgs = final; })
+          (import ./python-packages.nix)
         ];
       };
 
