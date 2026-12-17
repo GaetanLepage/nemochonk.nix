@@ -14,6 +14,36 @@ on top of nixpkgs' vLLM package, plus:
 
 The flake's packages target CUDA capabilities `12.0;12.1`.
 
+## Downloading the weights
+
+### From Hugging Face
+
+Mistral publishes the weights on Hugging Face. The repos are public and not gated:
+
+| Model | Repo | Size |
+| --- | --- | --- |
+| Nano 95B-A7B | [`mistralai/NemoChonk-Nano-95B-A7B-Preview`](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) | ~63 GB (4 shards) |
+| Flash 422B-A24B | [`mistralai/NemoChonk-Flash-422B-A24B-Preview`](https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview) | ~258 GB (13 shards) |
+
+```console
+nix shell nixpkgs#huggingface-cli -c \
+  hf download mistralai/NemoChonk-Nano-95B-A7B-Preview \
+  --local-dir ./NemoChonk-Nano-95B-A7B-Preview
+```
+
+vLLM loads the Mistral-format files (`params.json`, `tekken.json`, `consolidated-*.safetensors`),
+so you don't need the `-HF` conversions published by third parties.
+
+### Over BitTorrent
+
+Mistral also shared magnet links in its
+[release announcement](https://x.com/MistralAI/status/2133584867233268201). Download them with
+any BitTorrent client, for example:
+
+```console
+nix shell nixpkgs#aria2 -c aria2c --seed-time=0 -d . 'magnet:?xt=urn:btih:...'
+```
+
 ## Usage
 
 ```console
