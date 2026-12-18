@@ -149,11 +149,7 @@ vllm.overridePythonAttrs (old: {
       (replace "VLLM_FLASH_ATTN_SRC_DIR" vllm-flash-attn.outPath)
     ];
 
-  # Bounded so that nvcc does not run out of memory (128 GB unified memory on GB10)
   preConfigure = ''
-    NIX_BUILD_CORES=$(( NIX_BUILD_CORES < 8 ? NIX_BUILD_CORES : 8 ))
-    export MAX_JOBS=$NIX_BUILD_CORES NVCC_THREADS=1
-
     cp -r --no-preserve=mode ${deepgemm} deepgemm-src
     export DEEPGEMM_SRC_DIR="$PWD/deepgemm-src"
   '';
