@@ -191,10 +191,10 @@ vllm.overridePythonAttrs (old: {
     # Override the `CUDA_HOME` and `CUDA_PATH` that nixpkgs' vLLM sets earlier in the wrapper.
     "--set"
     "CUDA_HOME"
-    "${cudaHome}"
+    cudaHome.outPath
     "--set"
     "CUDA_PATH"
-    "${cudaHome}"
+    cudaHome.outPath
   ];
 
   passthru = old.passthru // {
