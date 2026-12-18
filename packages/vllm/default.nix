@@ -158,7 +158,9 @@ vllm.overridePythonAttrs (old: {
     "--set-default"
     "VLLM_NCCL_SO_PATH"
     "${cudaPackages.nccl}/lib/libnccl.so"
-    "--set-default"
+    # `--set`, not `--set-default`: nixpkgs' vLLM already exports `CUDA_HOME` to a trimmed
+    # toolkit without NVRTC, which the humming-kernels JIT needs (`nvrtc.h`, `libnvrtc.so`).
+    "--set"
     "CUDA_HOME"
     "${cudaPackages.cudatoolkit}"
   ];
