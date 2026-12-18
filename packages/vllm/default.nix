@@ -11,6 +11,7 @@
   meteorjson,
   python,
   rustPlatform,
+  symlinkJoin,
   torch,
   torchcodec,
   vllm,
@@ -36,6 +37,35 @@ let
   };
 
   inherit (torch) stdenv;
+
+  # Minimal CUDA toolkit for the kernels JIT-compiled at runtime, modeled on nixpkgs' own
+  # `vllm.passthru.cudaHome`, which lacks NVRTC.
+  cudaHome = symlinkJoin {
+    name = "nemochonk-cuda-home";
+    paths = lib.concatMap (p: map (o: p.${o}) (lib.remove "static" p.outputs)) (
+      with cudaPackages;
+      [
+        cccl # include/cuda/std/* (libcu++), for humming
+        cuda_crt # include/crt/host_defines.h, for nvcc and humming
+        cuda_cudart # include/cuda.h, cuda_runtime.h, cuda_bf16.h, cuda_fp8.h, lib/stubs/libcuda.so
+        cuda_cuobjdump # bin/cuobjdump, used by DeepGEMM to check the generated SASS
+        cuda_nvcc # bin/nvcc, bin/ptxas, nvvm/; humming also runs `nvcc -V` to get the version
+        cuda_nvrtc # include/nvrtc.h, lib/libnvrtc.so, for the humming-kernels JIT
+      ]
+    );
+    # nvcc reads nvcc.profile next to its resolved binary, and the profile from cuda_nvcc only adds
+    # its own include directories. Copy both and add $CUDA_HOME/include so that the JIT compilers,
+    # which do not pass it themselves, find cuda_runtime.h (which nvcc includes implicitly).
+    postBuild = ''
+      ln -s lib $out/lib64
+
+      rm $out/bin/nvcc $out/bin/nvcc.profile
+      cp ${lib.getBin cudaPackages.cuda_nvcc}/bin/nvcc $out/bin/nvcc
+      cp ${lib.getBin cudaPackages.cuda_nvcc}/bin/nvcc.profile $out/bin/nvcc.profile
+      chmod u+w $out/bin/nvcc.profile
+      echo 'INCLUDES += "-I$(TOP)/include" $(_SPACE_)' >> $out/bin/nvcc.profile
+    '';
+  };
 
   # cmake/external_projects/flashmla.cmake: Mistral's FlashMLA with SM100 sparse-MQA kernels
   flashmla = stdenv.mkDerivation {
@@ -158,12 +188,18 @@ vllm.overridePythonAttrs (old: {
     "--set-default"
     "VLLM_NCCL_SO_PATH"
     "${cudaPackages.nccl}/lib/libnccl.so"
-    # `--set`, not `--set-default`: nixpkgs' vLLM already exports `CUDA_HOME` to a trimmed
-    # toolkit without NVRTC, which the humming-kernels JIT needs (`nvrtc.h`, `libnvrtc.so`).
+    # Override the `CUDA_HOME` and `CUDA_PATH` that nixpkgs' vLLM sets earlier in the wrapper.
     "--set"
     "CUDA_HOME"
-    "${cudaPackages.cudatoolkit}"
+    "${cudaHome}"
+    "--set"
+    "CUDA_PATH"
+    "${cudaHome}"
   ];
+
+  passthru = old.passthru // {
+    inherit cudaHome;
+  };
 
   meta = old.meta // {
     homepage = "https://github.com/mistral/Mistral5-NemoChonk-Preview";
