@@ -26,11 +26,13 @@ let
     hash = "sha256-/sEAIviFzIo9xP0BYZnC84AGo6F7mEB/ca0PkXIiCdg=";
   };
 
+  # The `csrc/cutlass` submodule of vllm-flash-attn (v3.9). Newer releases made
+  # `SM100_MMA_F8F6F4_SS` a class template, which breaks `hopper/utils.h`.
   cutlass = fetchFromGitHub {
     owner = "NVIDIA";
     repo = "cutlass";
-    tag = "v4.7.1";
-    hash = "sha256-z/jASQGRj9fYwgyJKvzWgowG7j2zNKb3xeFUzYwwLQA=";
+    rev = "62750a2b75c802660e4894434dc55e839f322277";
+    hash = "sha256-eL64JYiFAqrn6OJDzijpMR4DbEB4El/8yT7++iCZBlE=";
   };
 
   inherit (torch) stdenv;

@@ -28,8 +28,8 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.vllm;
-      defaultText = lib.literalExpression "nemochonk.packages.\${pkgs.stdenv.hostPlatform.system}.vllm";
+      default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      defaultText = lib.literalExpression "nemochonk.packages.\${pkgs.stdenv.hostPlatform.system}.default";
       description = ''
         The vLLM package. The default targets CUDA capabilities 12.0 and 12.1 (DGX Spark, RTX PRO
         6000). For other GPUs, build it from a nixpkgs with `overlays.default` and your own

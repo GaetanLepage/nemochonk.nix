@@ -46,11 +46,11 @@
       packages = forAllSystems (
         system:
         let
-          pkgs = self.legacyPackages.${system};
+          inherit (self.legacyPackages.${system}) vllm;
         in
         {
-          inherit (pkgs.python3Packages) vllm humming-kernels mistral-common;
-          default = pkgs.python3.withPackages (ps: [ ps.vllm ]);
+          inherit vllm;
+          default = vllm;
         }
       );
 
