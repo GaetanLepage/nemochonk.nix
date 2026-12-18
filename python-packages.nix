@@ -9,7 +9,7 @@ self: super: {
 
   humming-kernels = self.callPackage ./packages/humming-kernels.nix { };
 
-  vllm = self.callPackage ./packages/vllm.nix {
+  vllm = self.callPackage ./packages/vllm {
     inherit (super) vllm;
   };
 }

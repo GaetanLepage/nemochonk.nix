@@ -1,0 +1,19 @@
+--- a/vllm/models/mistral/mistral_large5/nvidia/fp8_scales.py
++++ b/vllm/models/mistral/mistral_large5/nvidia/fp8_scales.py
+@@ -200,9 +200,15 @@
+ 
+ def _read_tensor_names(checkpoint: str) -> frozenset[str]:
+     """Read tensor names from local or object-storage safetensors headers."""
++    # `list_safetensors` always goes through runai_model_streamer, even for local
++    # directories, which makes the optional `[runai]` extra mandatory.
++    if Path(checkpoint).is_dir():
++        candidates = sorted(str(p) for p in Path(checkpoint).rglob("*.safetensors"))
++    else:
++        candidates = list_safetensors(path=checkpoint)
+     paths = [
+         path
+-        for path in list_safetensors(path=checkpoint)
++        for path in candidates
+         if Path(path).match("consolidated*.safetensors")
+         or Path(path).match("*.safetensors")
+     ]

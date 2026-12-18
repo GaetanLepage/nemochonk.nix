@@ -98,6 +98,10 @@ vllm.overridePythonAttrs (old: {
       url = "https://github.com/mistral/Mistral5-NemoChonk-Preview/commit/961a33537c7d7a41c9e11303f4cc7f331a185ec7.patch";
       hash = "sha256-jjg9qvXrp8+sQQCjNiRT9tAlt2Qsy/hneKsO49TDGQE=";
     })
+
+    # List local checkpoints without runai_model_streamer (the optional `[runai]` extra), which
+    # the MXFP8 scale check otherwise needs at startup even for a local directory.
+    ./fp8-scales-local-listing.patch
   ];
 
   cargoDeps = rustPlatform.importCargoLock {
