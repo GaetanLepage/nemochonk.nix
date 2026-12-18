@@ -65,6 +65,111 @@ import nixpkgs {
 }
 ```
 
+## NixOS module
+
+`nixosModules.default` runs `vllm serve` as a hardened systemd service (`nemochonk.service`).
+
+Add the flake to your inputs:
+
+```nix
+inputs.nemochonk.url = "github:GaetanLepage/nemochonk.nix";
+```
+
+Leave out `inputs.nixpkgs.follows`. Its CUDA torch and vLLM take hours to build, so keep the
+nixpkgs they were built against.
+
+Then import the module and enable it:
+
+```nix
+{ inputs, ... }:
+{
+  imports = [ inputs.nemochonk.nixosModules.default ];
+
+  services.nemochonk = {
+    enable = true;
+    model = "/srv/models/NemoChonk.2026.Nano.95BA7B.MXFP4-MiSTRAL";
+    host = "0.0.0.0";
+    port = 8000;
+    openFirewall = true;
+    settings = {
+      served-model-name = "mistralai/NemoChonk-Nano-95B-A7B-Preview";
+      max-model-len = 131072;
+      gpu-memory-utilization = 0.7;
+    };
+  };
+}
+```
+
+The server then speaks the OpenAI API at `http://<host>:8000/v1`.
+
+### Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `enable` | `false` | Run the server. |
+| `package` | this flake's vLLM | The vLLM package. See below for other GPUs. |
+| `model` | — | Checkpoint directory, or a Hugging Face repo id that is downloaded on first start. |
+| `host` | `"127.0.0.1"` | Listen address. |
+| `port` | `8000` | Listen port. |
+| `openFirewall` | `false` | Open `port` in the firewall. |
+| `settings` | Mistral flags | `vllm serve` flags as `--name value`. `true` gives a bare `--name`, while `false` and `null` leave the flag out. |
+| `extraArgs` | `[ ]` | Extra `vllm serve` arguments. |
+| `environmentFile` | `null` | Environment file for secrets (`VLLM_API_KEY`, `HF_TOKEN`). |
+
+`settings` already sets the flags NemoChonk needs: the Mistral tokenizer, config and load
+formats, the `mistral` reasoning and tool-call parsers, and `--enable-auto-tool-choice`. Each one
+is a `mkDefault` that you can override.
+
+### Things to know
+
+- **Model directory.** The service runs as a dynamic user. The checkpoint must be world-readable
+  and must not be under `/home`.
+- **Model name.** Clients request the model by `served-model-name`. If you don't set it, they
+  must use the `model` path.
+- **Context length.** The default context is 1M tokens, and its KV cache doesn't fit on most
+  machines. Set `max-model-len`.
+- **Unified memory (DGX Spark / GB10).** The fork grows the KV cache up to
+  `gpu-memory-utilization`, which defaults to `1.0`, so it can take nearly all of the system's
+  RAM. `0.7` leaves about 36 GiB for the rest of a 128 GB machine.
+- **Startup time.** Loading the weights and compiling the CUDA graphs take a few minutes. The
+  JIT caches (Triton, torch.compile, FlashInfer, DeepGEMM) and Hugging Face downloads are kept
+  in `/var/cache/nemochonk`, so later starts are faster.
+- **Other GPUs.** Set `package` to the `vllm` of a nixpkgs built with `overlays.default` and
+  your `cudaCapabilities` (see [Usage](#usage)).
+
+### Authentication
+
+Without a key, anyone who reaches the port can use the server. For a single key, put it in an
+environment file, for example one from agenix or sops-nix:
+
+```nix
+services.nemochonk.environmentFile = "/run/secrets/nemochonk.env"; # VLLM_API_KEY=...
+```
+
+Clients then send `Authorization: Bearer <key>`.
+
+For several keys, one per person so you can revoke them separately, use a YAML config file.
+vLLM merges it into its arguments, which keeps the keys off the command line:
+
+```yaml
+api-key:
+  - <key> # alice
+  - <key> # bob
+```
+
+Pass it with `LoadCredential`, so the dynamic user can read a root-owned secret:
+
+```nix
+services.nemochonk.extraArgs = [ "--config" "/run/credentials/nemochonk.service/api-keys.yaml" ];
+systemd.services.nemochonk.serviceConfig.LoadCredential = [
+  "api-keys.yaml:/run/secrets/nemochonk-api-keys.yaml"
+];
+```
+
+The file name must end in `.yaml` or `.yml`. An empty list turns authentication off. The key
+only guards `/v1/*`. `/health`, `/metrics`, `/tokenize` and `/invocations` stay open, so a
+reverse proxy in front should only forward `/v1/`.
+
 ## Status
 
 Experimental. Nothing in nixpkgs' binary caches matches these CUDA settings, so torch, FlashInfer
