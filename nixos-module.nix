@@ -143,6 +143,10 @@ in
 
         DynamicUser = true;
         CacheDirectory = "nemochonk";
+        # With `DynamicUser`, systemd mounts the cache directory `noexec`, so loading the Triton,
+        # torch.compile and humming JIT objects cached there fails with EPERM
+        # ("failed to map segment from shared object").
+        ExecPaths = [ "/var/cache/nemochonk" ];
         WorkingDirectory = "/var/cache/nemochonk";
 
         Restart = "on-failure";
